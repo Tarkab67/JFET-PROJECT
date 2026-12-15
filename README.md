@@ -87,6 +87,16 @@ python -m unittest discover -s jfet_bias/tests -t . -v
 
 ผลที่ควรเห็น: `Ran 37 tests ... OK`
 
+### 6. ตรวจผลกับสมการ (validation ตามใบงาน)
+
+```powershell
+python tools\check_assignment_cases.py
+```
+
+สคริปต์นี้รันเคส J1–J6 ของใบงาน แล้วเทียบ **Expected** (คำนวณจากสมการในตัวสคริปต์เอง
+ไม่เรียกใช้ solver ของแอป) กับ **Observed** (parse จาก HTML ที่แอปส่งกลับจริง)
+ผลที่ควรเห็น: `6/6 cases PASS` (exit code 0) — รายละเอียดใน `docs/validation.md`
+
 ## วิธีใช้หน้าเว็บ
 
 1. เลือกโหมดวงจรที่แถบด้านบน (Self-bias / Voltage-divider / Fixed bias)
@@ -138,8 +148,10 @@ JFET-PROJECT/
 │   ├── static/          style.css, app.js, chart.umd.min.js (vendored)
 │   └── tests/           unittest 37 เคส
 ├── docs/
-│   ├── validation.md    คำนวณมือเทียบผลแอป 7 เคส
+│   ├── validation.md    ตรวจ J1–J6: Expected / Observed / PASS-FAIL + เหตุผลการเลือกราก
 │   └── superpowers/     design doc + implementation plan
+├── tools/
+│   └── check_assignment_cases.py   รันเคส J1–J6 เทียบสมการอัตโนมัติ
 ├── requirements.txt     dependency ตรง (pin เวอร์ชัน)
 ├── requirements.lock    ชุดเต็มที่ใช้ทดสอบ (pip install -r requirements.lock)
 ├── .gitattributes       บังคับ LF ทุก OS → ทุก clone ได้ไฟล์ bytes เดียวกัน
