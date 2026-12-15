@@ -223,12 +223,13 @@ def solve(bias: Bias) -> OperatingPoint:
     if forward is not None:
         raise SolverError(
             "gate_forward",
-            f"VGS = {forward:.3f} V > 0: the gate-channel junction is a diode, so "
-            "the square-law model (valid for VGS <= 0) does not apply.",
+            f"VGS = {forward:.3f} V > 0: เกต-แชนเนลเป็นรอยต่อ pn (ทำตัวเป็นไดโอด) "
+            "จึงต้องมี VGS ≤ 0 — โมเดลกำลังสองของ Shockley ใช้กับกรณีนี้ไม่ได้",
         )
 
     raise SolverError(
         "no_operating_point",
-        "No operating point satisfies both the bias network and the JFET model: "
-        "no root with 0 <= ID <= IDSS, VGS <= 0 and a valid VDS. Check RS / R1 / R2 / RD.",
+        "ไม่พบจุดทำงานที่สอดคล้องทั้งวงจรไบแอสและโมเดล JFET: ไม่มีรากที่ "
+        "0 ≤ ID ≤ IDSS, VGS ≤ 0 และ VDS อยู่ในช่วงที่โมเดลใช้ได้ — "
+        "ลองตรวจ RS / R1 / R2 / RD อีกครั้ง",
     )
