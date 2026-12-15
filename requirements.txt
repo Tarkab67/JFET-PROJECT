@@ -1,1 +1,4 @@
-flask>=3.1
+# Direct dependency of the web app.
+# Pinned to the exact version the test suite (37 tests) was verified against.
+# For a byte-for-byte identical environment use requirements.lock instead.
+Flask==3.1.3

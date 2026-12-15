@@ -1,0 +1,15 @@
+# Keep every checkout byte-identical regardless of OS.
+# Without this, Git on Windows rewrites LF as CRLF, so two clones of the same
+# commit have different file hashes even though the app behaves the same.
+* text=auto eol=lf
+
+# Never touch binary assets.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.zip binary
+*.gz binary
+*.woff binary
+*.woff2 binary

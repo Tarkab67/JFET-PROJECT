@@ -56,10 +56,14 @@ source .venv/bin/activate
 
 ```powershell
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.lock
 ```
 
-`requirements.txt` มี только `flask` (ไม่ต้องติดตั้ง Chart.js เพราะอยู่ใน `jfet_bias/static/` แล้ว)
+- `requirements.lock` = ชุดที่ pin ครบทุกตัว (Flask 3.1.3, Werkzeug 3.1.9, Jinja2 3.1.6, …)
+  ใช้ตัวนี้ถ้าต้องการให้ได้เวอร์ชัน**เหมือนกับที่ผู้พัฒนาใช้ทดสอบ 100%**
+- `requirements.txt` = เฉพาะ dependency ตรงของแอป (`Flask==3.1.3`) ใช้ได้เหมือนกัน
+  แต่ถ้าอนาคตมี Flask รุ่นใหม่กว่า ก็ยังได้ 3.1.3 ตามที่ pin ไว้
+- ไม่ต้องติดตั้ง Chart.js เพราะไฟล์ `jfet_bias/static/chart.umd.min.js` อยู่ใน repo แล้ว
 
 ### 4. รันแอป
 
@@ -69,6 +73,9 @@ python -m jfet_bias.app
 
 เปิดเบราว์เซอร์ที่ **http://127.0.0.1:5000**
 (ถ้าพอร์ต 5000 ถูกใช้อยู่ ให้แก้ `port=` ท้ายไฟล์ `jfet_bias/app.py`)
+
+> macOS: AirPlay Receiver จองพอร์ต 5000 ไว้ ถ้าเปิดไม่ขึ้นให้ปิด AirPlay Receiver
+> (System Settings → General → AirDrop & Handoff) หรือเปลี่ยน `port=5001`
 
 > ทางลัดถ้าไม่ activate venv: `.venv\Scripts\python -m jfet_bias.app`
 
@@ -117,10 +124,17 @@ JFET-PROJECT/
 ├── docs/
 │   ├── validation.md    คำนวณมือเทียบผลแอป 7 เคส
 │   └── superpowers/     design doc + implementation plan
-├── requirements.txt
-├── opencode.json        (ของ OpenCode plugin ไม่เกี่ยวกับการรันแอป)
+├── requirements.txt     dependency ตรง (pin เวอร์ชัน)
+├── requirements.lock    ชุดเต็มที่ใช้ทดสอบ (pip install -r requirements.lock)
+├── .gitattributes       บังคับ LF ทุก OS → ทุก clone ได้ไฟล์ bytes เดียวกัน
+├── opencode.json        ตั้งค่า OpenCode plugin (ไม่เกี่ยวกับการรันแอป — ดูหมายเหตุ)
 └── README.md
 ```
+
+> **หมายเหตุ `opencode.json` / `.opencode/`** — เป็น config ของเครื่องมือที่ใช้พัฒนา
+> (โฟลเดอร์ plugin `.opencode/superpowers/` ถูก `.gitignore` ไว้ จึงไม่มีใน repo)
+> ถ้า clone ไปแล้วใช้ OpenCode จะเห็น path plugin ที่ไม่มีอยู่ — ไม่กระทบการรันแอปเลย
+> ถ้าไม่ใช้ OpenCode ให้ลบ `opencode.json` ทิ้งได้ หรือปล่อยไว้ก็ไม่มีผลกับ Flask
 
 ## แก้ไข/พัฒนาต่อ
 
@@ -134,8 +148,10 @@ JFET-PROJECT/
 | อาการ | วิธีแก้ |
 |-------|---------|
 | `'python' is not recognized` | ติดตั้ง Python จาก python.org แล้วติ๊ก "Add python.exe to PATH" |
-| `ModuleNotFoundError: No module named 'flask'` | ยังไม่ติดตั้ง หรือยังไม่ activate venv → `python -m pip install -r requirements.txt` |
-| เปิด http://127.0.0.1:5000 ไม่ได้ | ยังไม่รันแอป หรือพอร์ตชน — ดูข้อความใน terminal |
+| `ModuleNotFoundError: No module named 'flask'` | ยังไม่ติดตั้ง หรือยังไม่ activate venv → `python -m pip install -r requirements.lock` |
+| เปิด http://127.0.0.1:5000 ไม่ได้ | ยังไม่รันแอป หรือพอร์ตชน (macOS: AirPlay Receiver) — ดูข้อความใน terminal |
+| อยากให้เวอร์ชันไลบรารีตรงกับที่ทดสอบไว้ | ใช้ `python -m pip install -r requirements.lock` แทน `requirements.txt` |
+| ไฟล์ขึ้นเตือน LF/CRLF ตอน commit | มี `.gitattributes` บังคับ `eol=lf` แล้ว — ถ้าเห็นเตือนให้รัน `git add --renormalize .` ครั้งเดียว |
 | กราฟไม่ขึ้น แต่ตัวเลขขึ้น | ไฟล์ `jfet_bias/static/chart.umd.min.js` หาย → `git checkout -- jfet_bias/static/chart.umd.min.js` |
 | หน้าเว็บขึ้นสีเข้มกว่าที่ออกแบบ | เบราว์เซอร์เปิดโหมด dark/auto-dark อยู่ — ปิดแล้วหน้าจะเป็นโทนสว่าง |
 
