@@ -93,6 +93,22 @@ python -m unittest discover -s jfet_bias/tests -t . -v
 2. ใส่ตัวเลขในช่อง แล้วเลือกหน่วยจากเมนู (Ω/kΩ/MΩ, µA/mA/A, V) — **ไม่ต้องพิมพ์ `k` หรือ `m` เอง**
 3. กด **คำนวณ** → ดูตัวเลข, วงจร, กราฟ และจุด Q
 
+### เปิดแอปให้ถูกวิธี (สำคัญ)
+
+ต้องเปิดผ่าน Flask server เท่านั้น:
+
+```powershell
+python -m jfet_bias.app      # แล้วเปิด http://127.0.0.1:5000
+```
+
+**ห้าม double-click เปิด `jfet_bias/templates/index.html` ตรง ๆ** — ไฟล์นั้นเป็น Jinja
+template ยังไม่ถูก render จะเห็น `{{ ... }}` ดิบ ๆ ไม่มีตัวเลข ไม่มีกราฟ (ไฟล์ static
+ก็โหลดผ่าน Flask ไม่ได้ถ้าเปิดแบบ `file://`)
+
+กราฟทำงานได้โดยไม่ต้องใช้เน็ต: `chart.umd.min.js` อยู่ใน repo แล้ว และข้อมูลกราฟ
+ถูกคำนวณฝั่ง Python ฝังลงในหน้าเป็น JSON — ไม่มี CDN, ไม่มี npm, ไม่เรียก API ภายนอก
+ถ้าเบราว์เซอร์ปิด JavaScript กราฟจะไม่ขึ้น แต่ตัวเลขในตารางยังอ่านได้ (เป็น HTML ธรรมดา)
+
 ## กฎ error 2 ระดับ
 
 **ระดับ 1 — อินพุตผิดกติกา (ไม่คำนวณเลย)**
@@ -151,6 +167,7 @@ JFET-PROJECT/
 | `ModuleNotFoundError: No module named 'flask'` | ยังไม่ติดตั้ง หรือยังไม่ activate venv → `python -m pip install -r requirements.lock` |
 | เปิด http://127.0.0.1:5000 ไม่ได้ | ยังไม่รันแอป หรือพอร์ตชน (macOS: AirPlay Receiver) — ดูข้อความใน terminal |
 | อยากให้เวอร์ชันไลบรารีตรงกับที่ทดสอบไว้ | ใช้ `python -m pip install -r requirements.lock` แทน `requirements.txt` |
+| เปิด `templates/index.html` ตรง ๆ แล้วเห็น `{{ ... }}` ไม่มีกราฟ | ไม่ใช่บั๊ก — ต้องรัน `python -m jfet_bias.app` แล้วเข้าที่ http://127.0.0.1:5000 |
 | ไฟล์ขึ้นเตือน LF/CRLF ตอน commit | มี `.gitattributes` บังคับ `eol=lf` แล้ว — ถ้าเห็นเตือนให้รัน `git add --renormalize .` ครั้งเดียว |
 | กราฟไม่ขึ้น แต่ตัวเลขขึ้น | ไฟล์ `jfet_bias/static/chart.umd.min.js` หาย → `git checkout -- jfet_bias/static/chart.umd.min.js` |
 | หน้าเว็บขึ้นสีเข้มกว่าที่ออกแบบ | เบราว์เซอร์เปิดโหมด dark/auto-dark อยู่ — ปิดแล้วหน้าจะเป็นโทนสว่าง |
