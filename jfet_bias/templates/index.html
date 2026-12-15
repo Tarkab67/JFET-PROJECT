@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JFET Bias Calculator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <h1>JFET Bias Calculator</h1>
+    <nav class="modes">
+      {% for key, label in modes %}
+        <a class="mode{% if key == mode %} active{% endif %}" href="{{ url_for('index', mode=key) }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="card inputs">
+      <h2>ค่าอินพุต — {{ mode_label }}</h2>
+      <form method="post" action="{{ url_for('calculate') }}" novalidate>
+        <input type="hidden" name="mode" value="{{ mode }}">
+        {% for f in fields %}
+          <div class="field{% if errors.get(f.key) %} has-error{% endif %}">
+            <label for="{{ f.key }}"><span class="sym">{{ f.symbol }}</span> {{ f.label }}</label>
+            <div class="row">
+              <input id="{{ f.key }}" name="{{ f.key }}" type="text" inputmode="decimal"
+                     value="{{ values.get(f.key, {}).get('value', '') }}" autocomplete="off">
+              {% if units[f.key] | length > 1 %}
+                <select name="{{ f.key }}_unit" aria-label="หน่วยของ {{ f.symbol }}">
+                  {% for code, label in units[f.key] %}
+                    <option value="{{ code }}"{% if values.get(f.key, {}).get('unit') == code %} selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              {% else %}
+                <span class="unit">{{ units[f.key][0][1] }}</span>
+                <input type="hidden" name="{{ f.key }}_unit" value="{{ units[f.key][0][0] }}">
+              {% endif %}
+            </div>
+            {% if errors.get(f.key) %}<p class="field-error">{{ errors.get(f.key) }}</p>{% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="primary">คำนวณ</button>
+      </form>
+      <p class="hint">ใส่ตัวเลขในช่อง แล้วเลือกหน่วยจากเมนู (ไม่ต้องพิมพ์ k, m เอง)</p>
+    </section>
+
+    <section class="content">
+      {% if fatal %}
+        <div class="banner danger">
+          <strong>ERROR — ค่าที่ใส่ไม่สอดคล้องกับทฤษฎี</strong>
+          <p>{{ fatal.text }}</p>
+        </div>
+      {% endif %}
+      {% if errors %}
+        <div class="banner danger">
+          <strong>ERROR — ค่าอินพุตไม่ถูกต้อง</strong>
+          <p>แก้ช่องที่ทำเครื่องหมายสีแดงแล้วกดคำนวณอีกครั้ง (ยังไม่คำนวณผลลัพธ์)</p>
+        </div>
+      {% endif %}
+      {% for w in warnings %}
+        <div class="banner {{ w.level }}">{{ w.text }}</div>
+      {% endfor %}
+
+      <div class="card circuit">
+        <h2>วงจร — {{ mode_label }}</h2>
+        {% include "_circuit_" ~ mode ~ ".html" %}
+      </div>
+
+      {% if op %}
+        <div class="card results">
+          <h2>ผลลัพธ์ <span class="tag">{{ region_label }}</span></h2>
+          <table class="results">
+            <tbody>
+            {% for symbol, value, label in rows %}
+              <tr><th>{{ symbol }}</th><td>{{ value }}</td><td class="muted">{{ label }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+          <p class="provenance">โมเดลที่ใช้: {{ model_label }}{% if op.region == 'saturation' %} — VDS ≥ VDS(sat) = {{ '%.3f'|format(op.vds_sat) }} V{% endif %}</p>
+        </div>
+
+        <div class="charts">
+          <div class="card chart">
+            <h2>ID–VGS (transfer)</h2>
+            <canvas id="transferChart" aria-label="กราฟ ID เทียบ VGS"></canvas>
+          </div>
+          <div class="card chart">
+            <h2>ID–VDS + DC load line</h2>
+            <canvas id="outputChart" aria-label="กราฟ ID เทียบ VDS"></canvas>
+          </div>
+        </div>
+        <script id="chart-data" type="application/json">{{ chart_json | safe }}</script>
+      {% elif not fatal and not errors %}
+        <div class="card empty">
+          <p>ใส่วงจรแล้วกด <strong>คำนวณ</strong> เพื่อดูตัวเลข กราฟ และจุด Q</p>
+        </div>
+      {% endif %}
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='chart.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

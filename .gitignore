@@ -1,0 +1,32 @@
+# Local OpenCode plugin (vendored, not committed — see .opencode/README.md)
+.opencode/superpowers/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+
+# Build / scratch output
+build/
+dist/
+*.log
+_tmp/
