@@ -3,23 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JFET Bias Calculator</title>
+  <title>FET Bias &amp; Q-Point Analyzer</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <h1>JFET Bias Calculator</h1>
-    <nav class="modes">
-      {% for key, label in modes %}
-        <a class="mode{% if key == mode %} active{% endif %}" href="{{ url_for('index', mode=key) }}">{{ label }}</a>
-      {% endfor %}
-    </nav>
+    <div class="brand">
+      <h1>FET Bias &amp; Q-Point Analyzer</h1>
+      <p class="subtitle">JFET · d-MOSFET · e-MOSFET — หาจุดทำงาน DC จากจุดตัดสมการอุปกรณ์กับสมการไบแอส</p>
+    </div>
   </header>
+
+  <nav class="picker" aria-label="เลือกชนิด FET และวงจรไบแอส">
+    <div class="picker-row">
+      <span class="picker-label">ชนิด FET</span>
+      <div class="chips">
+        {% for key, label, href, active in device_links %}
+          <a class="chip{% if active %} active{% endif %}" href="{{ href }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="picker-row">
+      <span class="picker-label">วงจรไบแอส</span>
+      <div class="chips">
+        {% for key, label, href, active in mode_links %}
+          <a class="chip{% if active %} active{% endif %}" href="{{ href }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </nav>
 
   <main class="layout">
     <section class="card inputs">
-      <h2>ค่าอินพุต — {{ mode_label }}</h2>
+      <h2>ค่าอินพุต — {{ device_label }} · {{ mode_label }}</h2>
       <form method="post" action="{{ url_for('calculate') }}" novalidate>
+        <input type="hidden" name="device" value="{{ device }}">
         <input type="hidden" name="mode" value="{{ mode }}">
         {% for f in fields %}
           <div class="field{% if errors.get(f.key) %} has-error{% endif %}">
@@ -43,7 +61,7 @@
         {% endfor %}
         <button type="submit" class="primary">คำนวณ</button>
       </form>
-      <p class="hint">ใส่ตัวเลขในช่อง แล้วเลือกหน่วยจากเมนู (ไม่ต้องพิมพ์ k, m เอง)</p>
+      <p class="hint">ใส่ตัวเลขในช่อง แล้วเลือกหน่วยจากเมนู (ไม่ต้องพิมพ์ k, m หรือ V² เอง)</p>
     </section>
 
     <section class="content">
@@ -64,13 +82,15 @@
       {% endfor %}
 
       <div class="card circuit">
-        <h2>วงจร — {{ mode_label }}</h2>
+        <h2>วงจร — {{ device_label }} · {{ mode_label }}</h2>
         {% include "_circuit_" ~ mode ~ ".html" %}
+        {% if rg_note %}<p class="hint">{{ rg_note }}</p>{% endif %}
       </div>
 
       {% if op %}
         <div class="card results">
           <h2>ผลลัพธ์ <span class="tag">{{ region_label }}</span></h2>
+          <p class="status status-{{ op.region }}">{{ status_label }}</p>
           <table class="results">
             <tbody>
             {% for symbol, value, label in rows %}
@@ -78,12 +98,21 @@
             {% endfor %}
             </tbody>
           </table>
-          <p class="provenance">โมเดลที่ใช้: {{ model_label }}{% if op.region == 'saturation' %} — VDS ≥ VDS(sat) = {{ '%.3f'|format(op.vds_sat) }} V{% endif %}</p>
+          <p class="provenance">โมเดลที่ใช้: {{ model_label }} · {{ device_label }} · {{ mode_label }}{% if op.region == 'saturation' %} — ตรวจแล้ว VDS = {{ '%.3f'|format(op.vds) }} V ≥ VDS(sat) = {{ vds_sat_expr }} = {{ '%.3f'|format(op.vds_sat) }} V{% endif %}</p>
+        </div>
+
+        <div class="card explain">
+          <h2>สมการและเหตุผลของจุด Q</h2>
+          <ol class="steps">
+            {% for step in explanation %}
+              <li><strong>{{ step.title }}</strong><span>{{ step.detail }}</span></li>
+            {% endfor %}
+          </ol>
         </div>
 
         <div class="charts">
           <div class="card chart">
-            <h2>ID–VGS (transfer)</h2>
+            <h2>ID–VGS (transfer × bias line)</h2>
             <canvas id="transferChart" aria-label="กราฟ ID เทียบ VGS"></canvas>
           </div>
           <div class="card chart">

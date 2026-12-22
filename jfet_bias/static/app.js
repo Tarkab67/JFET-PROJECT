@@ -41,7 +41,7 @@
     data: {
       datasets: [
         {
-          label: "ID = IDSS(1 − VGS/VP)²",
+          label: transfer.curve_label,
           data: transfer.curve.map(function (p) { return { x: p[0], y: p[1] }; }),
           borderColor: "#1d4ed8",
           borderWidth: 2,
@@ -49,7 +49,7 @@
           tension: 0.15
         },
         {
-          label: "เส้นไบแอส",
+          label: transfer.bias_label,
           data: transfer.bias_line.map(function (p) { return { x: p[0], y: p[1] }; }),
           borderColor: "#dc2626",
           borderDash: [6, 4],
@@ -68,15 +68,23 @@
     },
     options: Object.assign({}, base, {
       scales: {
-        x: Object.assign(axis("VGS (V)"), { type: "linear", min: transfer.curve[0][0], max: 0.5 }),
-        y: Object.assign(axis("ID (mA)"), { type: "linear", min: 0, beginAtZero: true })
+        x: Object.assign(axis("VGS (V)"), {
+          type: "linear",
+          min: transfer.x_min,
+          max: transfer.x_max
+        }),
+        y: Object.assign(axis("ID (mA)"), {
+          type: "linear",
+          min: 0,
+          max: transfer.y_max
+        })
       }
     })
   });
 
   var output = data.output;
+  var colors = ["#1d4ed8", "#0ea5e9", "#7c3aed", "#db2777", "#0891b2", "#65a30d", "#ea580c"];
   var datasets = output.curves.map(function (curve, index) {
-    var colors = ["#1d4ed8", "#0ea5e9", "#7c3aed", "#db2777"];
     return {
       label: curve.label,
       data: curve.points.map(function (p) { return { x: p[0], y: p[1] }; }),
@@ -98,8 +106,8 @@
 
   if (output.vds_sat > 0) {
     datasets.push({
-      label: "VDS(sat) ของจุด Q",
-      data: [{ x: output.vds_sat, y: 0 }, { x: output.vds_sat, y: data.transfer.idss }],
+      label: output.vds_sat_label + " = " + output.vds_sat + " V",
+      data: [{ x: output.vds_sat, y: 0 }, { x: output.vds_sat, y: output.vds_sat_y }],
       borderColor: "#f59e0b",
       borderDash: [2, 3],
       borderWidth: 1.2,
@@ -116,13 +124,15 @@
     showLine: false
   });
 
+  var vdd = output.load_line[output.load_line.length - 1][0];
+
   new Chart(document.getElementById("outputChart"), {
     type: "line",
     data: { datasets: datasets },
     options: Object.assign({}, base, {
       scales: {
-        x: Object.assign(axis("VDS (V)"), { type: "linear", min: 0, beginAtZero: true }),
-        y: Object.assign(axis("ID (mA)"), { type: "linear", min: 0, beginAtZero: true })
+        x: Object.assign(axis("VDS (V)"), { type: "linear", min: 0, max: vdd }),
+        y: Object.assign(axis("ID (mA)"), { type: "linear", min: 0, max: output.y_max })
       }
     })
   });

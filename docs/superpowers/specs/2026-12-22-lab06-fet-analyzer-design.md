@@ -13,7 +13,7 @@ Drain Load Line และคำอธิบายสมการที่มา 
   e-MOSFET (fixed, divider, feedback) ตาม EE01–EE09
 - สมการ: Shockley `ID = IDSS(1 − VGS/VP)²` (JFET/d-MOSFET, saturation + triode),
   `ID = K(VGS − VT)²` (e-MOSFET, saturation + triode), feedback `VGS = VD = VDD − ID·RD`
-- ????????????????: ?????????????????????, ?????? cutoff, ????? ohmic, ?????? VGS > 0 ??? JFET
+- แยกสถานะโซนทำงาน: อิ่มตัว, cutoff, ohmic และปฏิเสธ VGS > 0 ของ JFET
 - UI ไทย: เลือก device/mode ผ่านลิงก์, ฟอร์มเปลี่ยนตามคู่ที่เลือก, schematic แยกสัญลักษณ์
   JFET/d-MOSFET/e-MOSFET, การ์ดผลลัพธ์ + การ์ด "สมการและเหตุผล", กราฟ 2 ใบ
 - Validation ใหม่ EE01–EE09 + checker ที่คำนวณคาดหวังเองจากสมการ (ไม่เรียก solver)
@@ -110,7 +110,7 @@ d-MOSFET VGS > 0 → ใช้ได้, ID > IDSS ได้, แสดง info 
 ## 8. Testing
 
 - unittest เดิม 37 เคสต้องผ่าน (อัปเดต API validation/fields ตามคู่ device×mode)
-- เพิ่ม fixture: EE01–EE09 ตรงกับমือ/สมการ ( valores ใน plan), cutoff e-MOSFET (VG < VT),
+- เพิ่ม fixture: EE01–EE09 ตรงกับมือ/สมการ (ค่าตามตารางใน plan), cutoff e-MOSFET (VG < VT),
   d-MOSFET VGS>0, feedback root selection (4 mA ไม่ใช่ 6.25 mA), JFET gate_forward ยังอยู่,
   ohmic JFET J5 ไม่เปลี่ยน, e-MOSFET divider/triode, validation VT/K/units, charts bounds/Q,
   regions ข้อความตาม device, app POST ต่อคู่, explain มีสมการและตัวเลข
