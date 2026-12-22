@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-KINDS = ("voltage", "current", "resistance", "power", "gm")
+KINDS = ("voltage", "current", "resistance", "power", "gm", "kparam")
 
 _UNITS = {
     "voltage": ((1.0, "V"), (1e-3, "mV")),
@@ -10,6 +10,7 @@ _UNITS = {
     "resistance": ((1e6, "MΩ"), (1e3, "kΩ"), (1.0, "Ω")),
     "power": ((1.0, "W"), (1e-3, "mW"), (1e-6, "µW")),
     "gm": ((1.0, "A/V"), (1e-3, "mA/V")),
+    "kparam": ((1e-3, "mA/V²"), (1e-6, "µA/V²"), (1.0, "A/V²")),
 }
 
 

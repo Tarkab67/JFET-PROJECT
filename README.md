@@ -1,20 +1,28 @@
-# JFET Bias Calculator
+# FET Bias & Q-Point Analyzer (Lab 06)
 
-เว็บแอปคำนวณและจำลองไบแอส JFET (n-channel) สำหรับวิชา comproEE
-ผู้ใช้กำหนดค่าอินพุตของวงจรได้เองทุกตัว แล้วแอปจะแสดง **ตัวเลข**, **ภาพวงจร**,
-**กราฟคุณลักษณะ** และถ้าค่าที่ใส่ทำให้ผลไม่สอดคล้องกับทฤษฎี จะขึ้น **error พร้อมเหตุผลทางทฤษฎี**
+เว็บแอปคำนวณและจำลองไบแอส DC ของ **FET 3 ตระกูล** (n-channel JFET, d-MOSFET, e-MOSFET)
+ครอบคลุมวงจรไบแอส 4 แบบ (Fixed, Self, Voltage-Divider, Drain-Feedback) รวม **9 คู่ device×bias
+ตามใบงาน EE01–EE09** ผู้ใช้กำหนดค่าอินพุตของวงจรได้เองทุกตัว แล้วแอปจะแสดง **ตัวเลข**,
+**ภาพวงจรพร้อมสัญลักษณ์เฉพาะชนิด FET**, **กราฟคุณลักษณะ 2 ใบ**, **การ์ดสมการและเหตุผลของจุด Q**
+และถ้าค่าที่ใส่ทำให้ผลไม่สอดคล้องกับทฤษฎี จะขึ้น **error พร้อมเหตุผลทางทฤษฎี**
 แทนที่จะฝืนแสดงตัวเลขที่ผิด
 
-## โหมดวงจรที่รองรับ
+## Device × Bias ที่รองรับ
 
-| โหมด | อินพุต |
-|------|--------|
-| Self-bias | VDD, RD, RS, RG, IDSS, VP |
-| Voltage divider | VDD, R1, R2, RD, RS, IDSS, VP |
-| Fixed bias | VDD, VGG, RD, RG, IDSS, VP |
+| Device | วงจรไบแอส | ช่องอินพุต | สมการอุปกรณ์ |
+|--------|------------|------------|----------------|
+| JFET | fixed, self, divider | VDD, RD, RG, IDSS, VP (+ VGG / RS / R1,R2 ตามโหมด) | Shockley `ID = IDSS(1 − VGS/VP)²` (saturation + triode) |
+| d-MOSFET | fixed, self, divider | VDD, RD, RG, IDSS, VP (+ VG มีเครื่องหมาย / RS / R1,R2) | Shockley (ใช้ได้ทั้ง VGS ลบ, 0 และบวก) |
+| e-MOSFET | fixed, divider, feedback | VDD, RD, RG, VT, K (+ VG / RS / R1,R2) | Square-law `ID = K(VGS − VT)²` (saturation + triode) |
 
-ผลลัพธ์: ID, VGS, VDS, VG, VD, VS, VDS(sat) = VGS − VP, gm, P_D
-กราฟ: ID–VGS (พร้อมเส้นไบแอส/จุด Q) และ ID–VDS (เส้นโค้ง 4 ค่า VGS + DC load line + VDS(sat) + จุด Q)
+- **JFET fixed** ใช้ `VGG` เป็นขนาดแหล่งจ่ายลบ (`VGS = −VGG`) — คงความหมายเดิมจาก Lab 5
+- **MOSFET fixed** ใช้ `VG` มีเครื่องหมาย ตั้งค่าบวก/ลบได้
+- **e-MOSFET feedback** ไม่มี RS (ซอร์สกราวด์) เกตต่อเดรนผ่าน RG: `IG = 0 ⇒ VG = VD ⇒ VGS = VDD − ID·RD`
+- K เลือกหน่วยได้: `µA/V²`, `mA/V²`, `A/V²`
+
+ผลลัพธ์: ID, VGS, VDS, VG, VD, VS, VDS(sat) (`VGS − VP` สำหรับ JFET/d-MOSFET หรือ `VGS − VT`
+สำหรับ e-MOSFET), gm, P_D และสถานะโซน (saturation / ohmic / cutoff) พร้อมแบนเนอร์อธิบาย
+กราฟ: ID–VGS (เส้นอุปกรณ์ + bias line + จุด Q) และ ID–VDS (family ของ VGS + DC load line + VDS(sat) + จุด Q)
 
 ## สิ่งที่ต้องติดตั้งก่อนใช้งาน
 
@@ -85,7 +93,7 @@ python -m jfet_bias.app
 python -m unittest discover -s jfet_bias/tests -t . -v
 ```
 
-ผลที่ควรเห็น: `Ran 37 tests ... OK`
+ผลที่ควรเห็น: `Ran 105 tests ... OK`
 
 ### 6. ตรวจผลกับสมการ (validation ตามใบงาน)
 
@@ -93,15 +101,17 @@ python -m unittest discover -s jfet_bias/tests -t . -v
 python tools\check_assignment_cases.py
 ```
 
-สคริปต์นี้รันเคส J1–J6 ของใบงาน แล้วเทียบ **Expected** (คำนวณจากสมการในตัวสคริปต์เอง
-ไม่เรียกใช้ solver ของแอป) กับ **Observed** (parse จาก HTML ที่แอปส่งกลับจริง)
-ผลที่ควรเห็น: `6/6 cases PASS` (exit code 0) — รายละเอียดใน `docs/validation.md`
+สคริปต์นี้รันเคส **EE01–EE09** และ model limits (M1–M3) ของใบงาน Lab 06 แล้วเทียบ
+**Expected** (คำนวณจากสมการในตัวสคริปต์เอง ไม่เรียกใช้ solver ของแอป) กับ **Observed**
+(parse จาก HTML ที่แอปส่งกลับจริง) ผลที่ควรเห็น: `12/12 cases PASS` (exit code 0) —
+รายละเอียดใน `docs/validation.md`
 
 ## วิธีใช้หน้าเว็บ
 
-1. เลือกโหมดวงจรที่แถบด้านบน (Self-bias / Voltage-divider / Fixed bias)
-2. ใส่ตัวเลขในช่อง แล้วเลือกหน่วยจากเมนู (Ω/kΩ/MΩ, µA/mA/A, V) — **ไม่ต้องพิมพ์ `k` หรือ `m` เอง**
-3. กด **คำนวณ** → ดูตัวเลข, วงจร, กราฟ และจุด Q
+1. เลือก **ชนิด FET** (JFET / d-MOSFET / e-MOSFET) จากแถบด้านบน — วงจรไบแอสจะเปลี่ยนเป็นแบบที่รองรับ
+2. เลือก **วงจรไบแอส** (Fixed / Self / Voltage-divider / Drain-feedback ตามชนิด FET)
+3. ใส่ตัวเลขในช่อง แล้วเลือกหน่วยจากเมนู (Ω/kΩ/MΩ, µA/mA/A, V, µA/V²·mA/V²·A/V²) — **ไม่ต้องพิมพ์ `k` หรือ `m` เอง**
+4. กด **คำนวณ** → ดูตัวเลข, วงจร, การ์ดสมการและเหตุผล, กราฟ และจุด Q
 
 ### เปิดแอปให้ถูกวิธี (สำคัญ)
 
@@ -122,36 +132,41 @@ template ยังไม่ถูก render จะเห็น `{{ ... }}` ด�
 ## กฎ error 2 ระดับ
 
 **ระดับ 1 — อินพุตผิดกติกา (ไม่คำนวณเลย)**
-VDD ≤ 0, ตัวต้านทาน ≤ 0, IDSS ≤ 0, VP ≥ 0, VGG < 0, ช่องว่าง/ไม่ใช่ตัวเลข,
-หรือพิมพ์ `2.2k` ลงในช่องตัวเลข → ขึ้นข้อความใต้ช่องนั้น และไม่มีตาราง/กราฟค้างจากผลเก่า
+VDD ≤ 0, ตัวต้านทาน ≤ 0, IDSS ≤ 0, VP ≥ 0, VGG < 0, VT ≤ 0, K ≤ 0, ช่องว่าง/ไม่ใช่ตัวเลข,
+NaN/inf หรือพิมพ์ `2.2k` ลงในช่องตัวเลข → ขึ้นข้อความใต้ช่องนั้น และไม่มีตาราง/กราฟค้างจากผลเก่า
 
 **ระดับ 1b — ผลลัพธ์ที่แสดงไม่ได้ (fatal)**
-`VGS > 0` (เกต-แชนเนลเป็นไดโอด โมเดล Shockley ใช้ไม่ได้) หรือไม่มีรากที่สมเหตุสมผล
+`VGS > 0` ของ JFET (เกต-แชนเนลเป็นไดโอด โมเดล Shockley ใช้ไม่ได้) หรือไม่มีรากที่สมเหตุสมผล —
+ไม่มีตัวเลข/กราฟใด ๆ ออกมา
 
 **ระดับ 2 — นอกโซนอิ่มตัว (แสดงตัวเลขครบ + แบนเนอร์อธิบาย)**
-- cutoff: `VGS ≤ VP` → ID = 0
-- ohmic: `VDS < VGS − VP` → คำนวณด้วยโมเดล triode (`gm = 2·k·VDS`) ไม่ใช่ Shockley
-- `VDS ≤ 0` และกรณี `VGS = 0` (ID = IDSS)
+- cutoff: JFET/d-MOSFET เมื่อ `VGS ≤ VP`; e-MOSFET เมื่อ `VGS ≤ VT` (หรือ `VDD ≤ VT` ในโหมด feedback) → ID = 0
+- ohmic: `VDS < VGS − VP` (Shockley) หรือ `VDS < VGS − VT` (e-MOSFET) → คำนวณด้วยโมเดล triode
+  (`gm = 2·k·VDS` หรือ `2·K·VDS`) ไม่ใช่สมการอิ่มตัว
+- `VDS ≤ 0`, กรณี `VGS = 0` (ID = IDSS) และ d-MOSFET ที่ `VGS > 0` (โซน enhancement — info banner ไม่ใช่ error)
 
 ## โครงสร้างโปรเจกต์
 
 ```
 JFET-PROJECT/
 ├── jfet_bias/
-│   ├── solver.py        สมการ Shockley + triode, เลือกราก, ตรวจโซน
-│   ├── validation.py    parse อินพุต, แปลงหน่วย, กฎระดับ 1
-│   ├── regions.py       คำเตือนระดับ 2 พร้อมเหตุผลเชิงทฤษฎี
-│   ├── charts.py        ข้อมูลกราฟ (V, mA)
-│   ├── formatting.py    รูปแบบตัวเลข/หน่วย (3 ตัวเลขนัยสำคัญ)
-│   ├── app.py           Flask routes (GET / , POST /calculate)
-│   ├── templates/       index.html + SVG วงจร 3 โหมด
+│   ├── solver.py        Shockley / Square-law / triode, เลือกราก physical, ตรวจโซน 3 ตระกูล
+│   ├── validation.py    parse อินพุตต่อ (device, mode), แปลงหน่วย (รวม K), กฎระดับ 1
+│   ├── regions.py       คำเตือนระดับ 2 ตามชนิด FET พร้อมเหตุผลเชิงทฤษฎี
+│   ├── explain.py       การ์ด "สมการและเหตุผลของจุด Q" (สมการ → แทนค่า → ตรวจโซน/โหนด)
+│   ├── charts.py        ข้อมูลกราฟ transfer/output (V, mA) + bias line/load line/VDS(sat)
+│   ├── formatting.py    รูปแบบตัวเลข/หน่วย (3 ตัวเลขนัยสำคัญ รวม mA/V²)
+│   ├── app.py           Flask routes (GET /?device=&mode= , POST /calculate)
+│   ├── templates/       index.html, _circuit_{fixed,self,divider,feedback}.html,
+│   │                    _symbol_{jfet,dmosfet,emosfet}.html
 │   ├── static/          style.css, app.js, chart.umd.min.js (vendored)
-│   └── tests/           unittest 37 เคส
+│   └── tests/           unittest 105 เคส (solver, validation, regions, charts, explain, app)
 ├── docs/
-│   ├── validation.md    ตรวจ J1–J6: Expected / Observed / PASS-FAIL + เหตุผลการเลือกราก
+│   ├── validation.md    ตรวจ EE01–EE09 + M1–M3: Expected/Observed/PASS + root selection +
+│   │                    graphical Q-point + sensitivity + model limits
 │   └── superpowers/     design doc + implementation plan
 ├── tools/
-│   └── check_assignment_cases.py   รันเคส J1–J6 เทียบสมการอัตโนมัติ
+│   └── check_assignment_cases.py   รัน EE01–EE09 + M1–M3 เทียบสมการอัตโนมัติ
 ├── requirements.txt     dependency ตรง (pin เวอร์ชัน)
 ├── requirements.lock    ชุดเต็มที่ใช้ทดสอบ (pip install -r requirements.lock)
 ├── .gitattributes       บังคับ LF ทุก OS → ทุก clone ได้ไฟล์ bytes เดียวกัน
@@ -167,19 +182,21 @@ JFET-PROJECT/
 ## แก้ไข/พัฒนาต่อ
 
 - สมการและกฎการเลือกโซนอยู่ที่ `jfet_bias/solver.py` — แก้แล้วต้องรันเทสต์ใน `jfet_bias/tests/test_solver.py`
-- ข้อความ error/คำเตือนอยู่ที่ `validation.py` (`MESSAGES`) และ `regions.py`
+- ข้อความ error/คำเตือนอยู่ที่ `validation.py` (`MESSAGES`) และ `regions.py`; คำอธิบายสมการอยู่ที่ `explain.py`
 - หน้าตา/เลย์เอาต์อยู่ที่ `templates/index.html` + `static/style.css`; กราฟอยู่ที่ `static/app.js`
-- เพิ่มโหมดใหม่: เพิ่มใน `solver.py` (`MODES`, สมการ), `validation.py` (`FIELDS`), และเพิ่ม `templates/_circuit_<mode>.html`
+- เพิ่มคู่ device×mode ใหม่: เพิ่มใน `solver.py` (`DEVICE_MODES`, สมการ), `validation.py` (`FIELDS[(device, mode)]`),
+  `tests/` และ (ถ้าต้องการวงจรใหม่) `templates/_circuit_<mode>.html`
 
 ## แก้ปัญหาที่พบบ่อย
 
 | อาการ | วิธีแก้ |
-|-------|---------|
+|-------|--------|
 | `'python' is not recognized` | ติดตั้ง Python จาก python.org แล้วติ๊ก "Add python.exe to PATH" |
 | `ModuleNotFoundError: No module named 'flask'` | ยังไม่ติดตั้ง หรือยังไม่ activate venv → `python -m pip install -r requirements.lock` |
 | เปิด http://127.0.0.1:5000 ไม่ได้ | ยังไม่รันแอป หรือพอร์ตชน (macOS: AirPlay Receiver) — ดูข้อความใน terminal |
 | อยากให้เวอร์ชันไลบรารีตรงกับที่ทดสอบไว้ | ใช้ `python -m pip install -r requirements.lock` แทน `requirements.txt` |
 | เปิด `templates/index.html` ตรง ๆ แล้วเห็น `{{ ... }}` ไม่มีกราฟ | ไม่ใช่บั๊ก — ต้องรัน `python -m jfet_bias.app` แล้วเข้าที่ http://127.0.0.1:5000 |
+| เลือกโหมด Self-bias บน e-MOSFET ไม่ได้ | ตั้งใจ — ใบงาน Lab 06 รองรับ 9 คู่เท่านั้น (e-MOSFET มี fixed, divider, feedback) |
 | ไฟล์ขึ้นเตือน LF/CRLF ตอน commit | มี `.gitattributes` บังคับ `eol=lf` แล้ว — ถ้าเห็นเตือนให้รัน `git add --renormalize .` ครั้งเดียว |
 | กราฟไม่ขึ้น แต่ตัวเลขขึ้น | ไฟล์ `jfet_bias/static/chart.umd.min.js` หาย → `git checkout -- jfet_bias/static/chart.umd.min.js` |
 | หน้าเว็บขึ้นสีเข้มกว่าที่ออกแบบ | เบราว์เซอร์เปิดโหมด dark/auto-dark อยู่ — ปิดแล้วหน้าจะเป็นโทนสว่าง |
