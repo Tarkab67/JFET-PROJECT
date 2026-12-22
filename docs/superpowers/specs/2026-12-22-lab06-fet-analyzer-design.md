@@ -102,7 +102,7 @@ d-MOSFET VGS > 0 → ใช้ได้, ID > IDSS ได้, แสดง info 
 
 ## 7. Approaches considered
 
-1. **ขยาย solver เดิมด้วย generic quadratic ต่อ device** (เลือก) — เพิ่ม device/mode ใน структуруเดิม
+1. **ขยาย solver เดิมด้วย generic quadratic ต่อ device** (เลือก) — เพิ่ม device/mode ในโครงสร้างเดิม
    ใช้ `_roots` เดิม, charts/regions ตรวจ `device`; เสี่ยงต่ำและคงเทสต์ JFET เดิมได้
 2. Rewrite เป็น symbolic solver — ยืดหยุ่นแต่เกินความจำเป็นและตรวจสอบยาก
 3. แยก solver ต่อ device — ซ้ำโค้ด triode/filter และเสี่ยงผลไม่ตรงกัน
